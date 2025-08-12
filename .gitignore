@@ -1,0 +1,10 @@
+# 環境設定ファイル
+.env
+config.local.js
+
+# ログファイル
+*.log
+
+# システムファイル
+.DS_Store
+Thumbs.db

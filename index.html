@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ランダム駅</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>ランダム駅</h1>
+        
+        <div class="filter-section">
+            <h2>都道府県フィルター</h2>
+            <div class="filter-options">
+                <label>
+                    <input type="checkbox" class="prefecture-filter" value="埼玉県" checked>
+                    埼玉県
+                </label>
+                <label>
+                    <input type="checkbox" class="prefecture-filter" value="東京都" checked>
+                    東京都
+                </label>
+                <label>
+                    <input type="checkbox" class="prefecture-filter" value="千葉県" checked>
+                    千葉県
+                </label>
+                <label>
+                    <input type="checkbox" class="prefecture-filter" value="神奈川県" checked>
+                    神奈川県
+                </label>
+            </div>
+        </div>
+        
+        <div class="button-container">
+            <button id="spinButton" class="spin-button">スタート！</button>
+            <button id="stopButton" class="stop-button" disabled>ストップ！</button>
+        </div>
+        
+        <div class="slot-machine">
+            <div class="slot-container">
+                <div class="slot-window">
+                    <div class="reel-container">
+                        <div class="reel" id="reel1">
+                            <div class="reel-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="slot-decoration">
+                <div class="light light-1"></div>
+                <div class="light light-2"></div>
+                <div class="light light-3"></div>
+                <div class="light light-4"></div>
+            </div>
+        </div>
+        
+        <div id="result" class="result"></div>
+        
+        <div id="mapContainer" class="map-container">
+            <div id="map" class="map">
+                <div id="mapPlaceholder" class="map-placeholder">
+                    <div class="placeholder-content">
+                        <p>🗺️</p>
+                        <p>Google Maps</p>
+                        <p class="placeholder-text">APIキーを設定してください</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Google Maps API初期化
+        function initMap() {
+            try {
+                // プレースホルダーを非表示
+                $('#mapPlaceholder').hide();
+                
+                // 関東地方の中心位置（東京都心付近）
+                const kantoCenter = { lat: 35.6762, lng: 139.6503 };
+                
+                // マップを初期化
+                const mapElement = document.getElementById('map');
+                window.map = new google.maps.Map(mapElement, {
+                    zoom: 9,
+                    center: kantoCenter,
+                    mapTypeId: google.maps.MapTypeId.ROADMAP
+                });
+                
+                // Google Maps APIが読み込まれたことを通知
+                window.googleMapsLoaded = true;
+                console.log('Google Maps API loaded successfully');
+            } catch (error) {
+                console.error('Google Maps initialization failed:', error);
+                showMapError();
+            }
+        }
+        
+        // マップエラー時の処理
+        function showMapError() {
+            $('#mapPlaceholder .placeholder-text').text('Google Maps APIの読み込みに失敗しました');
+            $('#mapPlaceholder').show();
+        }
+        
+        // APIキーエラー時の処理
+        window.gm_authFailure = function() {
+            console.error('Google Maps API authentication failed');
+            $('#mapPlaceholder .placeholder-text').text('Google Maps APIキーが無効です');
+            $('#mapPlaceholder').show();
+        };
+    </script>
+    
+    <!-- Google Maps API -->
+    <script>
+        // Google Maps APIを動的に読み込み（APIキーはconfig.jsで定義）
+        const script = document.createElement('script');
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${CONFIG.GOOGLE_MAPS_API_KEY}&callback=initMap&libraries=places`;
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+    </script>
+    
+    <!-- フォールバック: API読み込み失敗時の処理 -->
+    <script>
+        $(document).ready(function() {
+            // 5秒待ってもGoogle Maps APIが読み込まれない場合
+            setTimeout(function() {
+                if (typeof google === 'undefined' || !window.googleMapsLoaded) {
+                    console.warn('Google Maps API not loaded - showing placeholder');
+                    $('#mapPlaceholder').show();
+                }
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
