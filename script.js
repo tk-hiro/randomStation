@@ -117,8 +117,9 @@ $(document).ready(function() {
         // 駅リストをランダムにシャッフル
         const shuffledStations = shuffleArray(allStations);
         
-        // 十分な数の駅を作成（最低100個、画面に常に表示されるように）
-        const totalItems = Math.max(100, shuffledStations.length * 10);
+        // スマホでは軽量化：アイテム数を減らす
+        const baseItems = window.innerWidth <= 600 ? 50 : 100;
+        const totalItems = Math.max(baseItems, shuffledStations.length * (window.innerWidth <= 600 ? 3 : 10));
         
         // リールに表示する駅の配列を作成（ランダム順序）
         const reelStations = [];
@@ -135,6 +136,7 @@ $(document).ready(function() {
         }
         
         // リールアイテムを作成
+        const fragment = document.createDocumentFragment(); // パフォーマンス改善
         for (let i = 0; i < Math.min(totalItems, reelStations.length); i++) {
             const stationData = reelStations[i];
             const $item = $('<div>')
@@ -143,19 +145,21 @@ $(document).ready(function() {
                 .data('station', stationData.station)
                 .data('prefecture', stationData.prefecture)
                 .data('pref_cd', stationData.pref_cd);
-            $reelInner.append($item);
+            $(fragment).append($item);
         }
+        $reelInner.append(fragment);
         
         // 初期位置（中央付近から開始）
-        const startPosition = Math.floor(Math.min(totalItems, reelStations.length) / 4) * 120;
+        const itemHeight = getItemHeight();
+        const startPosition = Math.floor(Math.min(totalItems, reelStations.length) / 4) * itemHeight;
         currentScrollPosition = -startPosition;
         $reelInner.css('top', currentScrollPosition);
     }
     
-    // 継続的な回転
+    // 継続的な回転（レスポンシブ対応）
     function continuousRotation() {
         const $reelInner = $('.reel-inner');
-        const itemHeight = 120;
+        const itemHeight = getItemHeight();
         
         currentScrollPosition -= currentSpeed;
         $reelInner.css('top', currentScrollPosition);
@@ -167,10 +171,21 @@ $(document).ready(function() {
         }
     }
     
+    // アイテムの高さを取得（レスポンシブ対応）
+    function getItemHeight() {
+        if (window.innerWidth <= 400) {
+            return 60;
+        } else if (window.innerWidth <= 600) {
+            return 80;
+        } else {
+            return 120;
+        }
+    }
+    
     // 現在表示中の駅を取得（次の駅を選択）
     function getCurrentVisibleStation() {
-        const itemHeight = 120;
-        const windowCenter = 60; // ウィンドウの中央
+        const itemHeight = getItemHeight();
+        const windowCenter = itemHeight / 2; // ウィンドウの中央
         const currentIndex = Math.round(Math.abs(currentScrollPosition + windowCenter) / itemHeight);
         
         // 次の駅（後ろの駅）を選択
@@ -204,13 +219,15 @@ $(document).ready(function() {
         
         isSpinning = true;
         isStopping = false;
-        currentSpeed = 18; // さらに高速回転
+        // スマホでは速度を落とす
+        currentSpeed = window.innerWidth <= 600 ? 12 : 18;
         $(this).prop('disabled', true);
         $('#stopButton').prop('disabled', false);
         $('#result').text('');
         
-        // 継続的な回転を開始
-        spinInterval = setInterval(continuousRotation, 16); // 約60FPS
+        // 継続的な回転を開始（スマホでは30FPS、PCでは60FPS）
+        const fps = window.innerWidth <= 600 ? 33 : 16;
+        spinInterval = setInterval(continuousRotation, fps);
     });
     
     // 減速停止処理
@@ -245,7 +262,7 @@ $(document).ready(function() {
     // 最終位置調整
     function finalPositionAdjustment() {
         const $reelInner = $('.reel-inner');
-        const itemHeight = 120;
+        const itemHeight = getItemHeight();
         
         // 現在表示中の駅（次の駅）を取得
         const currentStation = getCurrentVisibleStation();
@@ -254,11 +271,13 @@ $(document).ready(function() {
             // 選択された駅（次の駅）が中央に来るように調整
             const exactPosition = -(currentStation.index * itemHeight);
             
-            // スムーズに正確な位置に移動
+            // スムーズに正確な位置に移動（スマホでは短縮）
+            const animationDuration = window.innerWidth <= 600 ? 300 : 500;
+            
             $reelInner.animate({
                 top: exactPosition
             }, {
-                duration: 500,
+                duration: animationDuration,
                 easing: 'easeOutQuad',
                 complete: function() {
                     currentScrollPosition = exactPosition;
@@ -268,7 +287,11 @@ $(document).ready(function() {
                     
                     // Google Mapを表示（APIが利用可能な場合のみ）
                     if (typeof google !== 'undefined' && window.map) {
-                        showStationOnMap(currentStation.station, currentStation.prefecture);
+                        // スマホでは少し遅らせてマップを更新（負荷軽減）
+                        const mapDelay = window.innerWidth <= 600 ? 500 : 0;
+                        setTimeout(() => {
+                            showStationOnMap(currentStation.station, currentStation.prefecture);
+                        }, mapDelay);
                     } else {
                         // APIが利用できない場合は駅名のみ表示
                         $('#mapPlaceholder .placeholder-text').text(`${currentStation.station}駅（${currentStation.prefecture}）の地図を表示するには Google Maps API が必要です`);
